@@ -1,0 +1,180 @@
+(() => {
+  const panel = document.createElement('section');
+  panel.className = 'vk-ai-panel';
+  panel.innerHTML = `
+    <h2>Помощник ответа</h2>
+    <p class="vk-ai-history" aria-live="polite"></p>
+    <label>Намерение для модели<textarea rows="3" placeholder="Что вы хотите сказать?"></textarea></label>
+    <details class="vk-ai-settings">
+      <summary>Настройка ответа</summary>
+      <div class="vk-ai-settings-body">
+    <label>Тон<input type="range" min="0" max="100" value="50" name="tone"><span class="vk-ai-range"><span>сухой</span><span>дружелюбный</span></span></label>
+    <label>Краткость<input type="range" min="0" max="100" value="50" name="brevity"></label>
+    <label>Юмор<input type="range" min="0" max="100" value="0" name="humor"></label>
+      </div>
+    </details>
+    <button type="button">Сгенерировать ответ</button>
+    <p role="status" aria-live="polite"></p>
+  `;
+
+  const intention = panel.querySelector('textarea');
+  const button = panel.querySelector('button');
+  const status = panel.querySelector('[role=status]');
+  const sliders = [...panel.querySelectorAll('input')];
+  const liveVk = location.hostname === 'vk.ru';
+  const drafts = new Map();
+  if (liveVk) intention.maxLength = 2000;
+  const locked = new WeakSet();
+  let activePeer;
+  let consent = false;
+
+  function currentPeer() {
+    return location.pathname.match(/^\/im\/convo\/(\d+)\/?$/)?.[1];
+  }
+
+  let historyCache = {};
+  const historyNotice = panel.querySelector('.vk-ai-history');
+  chrome.storage.local.get('historyCache').then(settings => {
+    historyCache = settings.historyCache ?? {};
+    render();
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.historyCache) {
+      historyCache = changes.historyCache.newValue ?? {};
+      render();
+    }
+  });
+
+  function render() {
+    const peer = currentPeer();
+    const messages = Object.values(historyCache[peer] ?? {});
+    const earliest = messages.reduce((date, item) => Math.min(date, item.date), Infinity);
+    const historyText = Number.isFinite(earliest)
+      ? `История доступна с ${new Date(earliest * 1000).toLocaleDateString('ru-RU')} · Сообщений: ${messages.length}`
+      : 'История ещё не загружена';
+    if (historyNotice.textContent !== historyText) historyNotice.textContent = historyText;
+    if (liveVk) {
+      if (!peer) {
+        panel.remove();
+        return;
+      }
+      panel.classList.add('vk-ai-panel--live');
+      const state = drafts.get(peer);
+      if (peer !== activePeer) {
+        activePeer = peer;
+        intention.value = state?.intention ?? '';
+      }
+      const waiting = state?.phase === 'waiting';
+      intention.disabled = waiting;
+      button.disabled = waiting || !intention.value.trim();
+      const composer = document.querySelector('span[data-testid="vkme_composer_input"]');
+      if (state?.phase === 'ready' && composer && !composer.innerText.trim()) {
+        // Consume the draft before dispatching input, which calls render again.
+        drafts.set(peer, {...state, phase: 'inserted'});
+        composer.innerText = state.reply;
+        composer.dispatchEvent(new Event('input', {bubbles: true}));
+      }
+      const message = waiting ? 'Подготовка ответа' :
+        state?.phase === 'ready' && !composer ? 'Ожидание поля сообщения VK.' :
+        state?.phase === 'ready' && drafts.get(peer)?.phase !== 'inserted'
+          ? 'Ответ готов. Очистите поле сообщения, чтобы вставить его.' :
+        drafts.get(peer)?.phase === 'inserted' ? 'Ответ вставлен в поле сообщения.' : state?.error ?? '';
+      if (status.textContent !== message) status.textContent = message;
+      if (!panel.isConnected) document.body.append(panel);
+      return;
+    }
+    const composer = document.querySelector('[data-vk-composer]');
+    const slot = document.querySelector('[data-vk-assistant-slot]');
+    if (!peer || !composer || !slot) {
+      panel.remove();
+      return;
+    }
+    const state = drafts.get(peer);
+    if (peer !== activePeer) {
+      activePeer = peer;
+      intention.value = state?.intention ?? '';
+    }
+    if (panel.parentElement !== slot) slot.append(panel);
+
+    const waiting = state?.phase === 'waiting';
+    if (waiting && !composer.readOnly) {
+      composer.readOnly = true;
+      locked.add(composer);
+    } else if (!waiting && locked.has(composer)) {
+      composer.readOnly = false;
+      locked.delete(composer);
+    }
+
+    if (state?.phase === 'ready' && !composer.value.trim()) {
+      drafts.delete(peer);
+      intention.value = '';
+      composer.value = state.reply;
+      composer.dispatchEvent(new Event('input', {bubbles: true}));
+      return;
+    }
+
+    const occupied = Boolean(composer.value.trim());
+    intention.disabled = occupied || waiting;
+    button.disabled = intention.disabled || !intention.value.trim();
+    const notice = state?.phase === 'ready'
+      ? 'Ответ готов. Очистите поле ответа, чтобы вставить его.'
+      : occupied ? 'В поле ответа уже есть текст' : '';
+    panel.title = notice;
+    const message = notice || (waiting ? 'Подготовка ответа' : state?.error ?? '');
+    if (status.textContent !== message) status.textContent = message;
+  }
+
+  function saveInput() {
+    if (activePeer) drafts.set(activePeer, {intention: intention.value});
+    render();
+  }
+
+  intention.addEventListener('input', saveInput);
+  chrome.storage.local.get(['sliders', 'consent']).then(settings => {
+    consent = settings.consent === true;
+    for (const slider of sliders) {
+      if (settings.sliders?.[slider.name] !== undefined) slider.value = settings.sliders[slider.name];
+    }
+  });
+
+  function styleSettings() {
+    return Object.fromEntries(sliders.map(slider => [slider.name, Number(slider.value)]));
+  }
+
+  for (const slider of sliders) {
+    slider.addEventListener('change', () => chrome.storage.local.set({sliders: styleSettings()}));
+  }
+
+  button.addEventListener('click', async () => {
+    render();
+    if (button.disabled) return;
+    const peer = currentPeer();
+    const request = {peer, intention: intention.value.trim(), style: styleSettings()};
+    if (liveVk && !await chrome.storage.local.get('awsConsent').then(settings => settings.awsConsent)) {
+      if (!window.confirm('Намерение будет передано в AWS и OpenRouter для подготовки черновика. Продолжить?')) return;
+      await chrome.storage.local.set({awsConsent: true});
+    }
+    if (!liveVk && !consent) {
+      consent = window.confirm('В рабочей версии история диалога и вложения передаются в AWS, необходимые данные обрабатываются через OpenRouter, а данные генерации хранятся в AWS 90 дней. Этот стенд использует только обезличенную переписку. Продолжить?');
+      if (!consent) return;
+      await chrome.storage.local.set({consent});
+    }
+    if (currentPeer() !== peer || document.querySelector('[data-vk-composer]')?.value.trim()) return;
+    if (drafts.get(peer)?.phase === 'waiting') return;
+    drafts.set(peer, {phase: 'waiting', intention: request.intention});
+    render();
+    try {
+      const result = await chrome.runtime.sendMessage({type: 'generate', request});
+      if (!result?.reply) throw new Error(result?.error || 'Модель вернула пустой ответ.');
+      drafts.set(peer, {phase: 'ready', reply: result.reply, intention: request.intention});
+    } catch (error) {
+      drafts.set(peer, {phase: 'error', error: error.message, intention: request.intention});
+    }
+    render();
+  });
+
+  document.addEventListener('input', render);
+  new MutationObserver(render).observe(document.body, {childList: true, subtree: true});
+  setInterval(render, 300);
+  render();
+})();

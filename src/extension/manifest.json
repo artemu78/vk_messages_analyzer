@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "VK Messenger — AI Assistant",
+  "version": "0.1.7",
+  "description": "Подготовка черновиков ответа для ВКонтакте.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8787/*",
+    "https://eci3tu3db5xbqewl2yfmxbvj6i0vxjfe.lambda-url.us-east-1.on.aws/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://vk.ru/*"
+      ],
+      "js": [
+        "history-bridge.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://vk.ru/*"
+      ],
+      "js": [
+        "history-capture.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "http://127.0.0.1/im/convo/*",
+        "https://vk.ru/*"
+      ],
+      "js": [
+        "panel.js"
+      ],
+      "css": [
+        "panel.css"
+      ]
+    }
+  ]
+}

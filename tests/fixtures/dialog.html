@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Тестовый диалог — AI Assistant</title>
+<style>
+  body { margin: 40px auto; max-width: 880px; padding: 12px; background: #f0f3f8; font: 16px system-ui; color: #17243b; }
+  main { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+  article { background: white; border-radius: 12px; padding: 20px; min-height: 310px; }
+  article textarea { box-sizing: border-box; width: 100%; padding: 10px; font: inherit; }
+</style>
+<h1>Тестовый диалог</h1>
+<main>
+  <article>
+    <p>Вы: В субботу получится встретиться?</p>
+    <p>Вы: Мне удобно после обеда.</p>
+    <p>Собеседник: Да, давай в субботу!</p>
+    <label>Сообщение<textarea data-vk-composer rows="3"></textarea></label>
+  </article>
+  <aside data-vk-assistant-slot></aside>
+</main>
+</html>

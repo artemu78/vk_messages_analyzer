@@ -1,0 +1,65 @@
+.vk-ai-panel {
+  background: #fff;
+  border: 1px solid #dfe3eb;
+  border-radius: 12px;
+  color: #17243b;
+  display: grid;
+  font: 14px/1.45 system-ui, sans-serif;
+  gap: 12px;
+  padding: 18px;
+}
+.vk-ai-panel h2 { font-size: 17px; margin: 0; }
+.vk-ai-panel label { display: grid; gap: 6px; font-weight: 600; }
+.vk-ai-panel textarea {
+  border: 1px solid #d3dae7;
+  border-radius: 8px;
+  font: inherit;
+  padding: 10px;
+  resize: vertical;
+}
+.vk-ai-panel input { accent-color: #2866d7; width: 100%; margin: 0; }
+.vk-ai-range { display: flex; justify-content: space-between; font-weight: 400; }
+.vk-ai-panel button {
+  background: #2866d7;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  font: inherit;
+  padding: 10px;
+}
+.vk-ai-panel button:disabled { opacity: .5; }
+.vk-ai-panel p { margin: 0; }
+.vk-ai-panel p:empty { display: none; }
+
+.vk-ai-panel--live {
+  position: fixed;
+  inset: auto 16px 16px auto;
+  width: min(320px, calc(100vw - 32px));
+  box-sizing: border-box;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  z-index: 1000;
+  box-shadow: 0 8px 32px #0004;
+}
+
+.vk-ai-settings {
+  border: 1px solid #dfe3eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.vk-ai-settings summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-weight: 600;
+  justify-content: space-between;
+  list-style: none;
+  padding: 10px 12px;
+  background: #f5f7fa;
+}
+.vk-ai-settings summary::-webkit-details-marker { display: none; }
+.vk-ai-settings summary::after { content: '⌄'; }
+.vk-ai-settings[open] summary::after { content: '⌃'; }
+.vk-ai-settings summary:hover { background: #edf1f7; }
+.vk-ai-settings summary:focus-visible { outline: 2px solid #2866d7; outline-offset: -2px; }
+.vk-ai-settings-body { display: grid; gap: 12px; padding: 12px; }

@@ -1,0 +1,78 @@
+import {createHash, timingSafeEqual} from 'node:crypto';
+import {generateReply} from './history.mjs';
+
+function json(statusCode, body) {
+  return {
+    statusCode,
+    headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store'},
+    body: JSON.stringify(body)
+  };
+}
+
+export function createHandler({getApiKey, tokenHash, model, generate = generateReply}) {
+  const expected = Buffer.from(tokenHash ?? '', 'hex');
+  return async event => {
+    if (event.rawPath !== '/api/generate' || event.requestContext?.http?.method !== 'POST') {
+      return json(404, {error: 'Маршрут не найден'});
+    }
+    const token = event.headers?.authorization?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+    if (!token || expected.length !== 32 ||
+        !timingSafeEqual(expected, createHash('sha256').update(token).digest())) {
+      return json(401, {error: 'Требуется ключ доступа расширения'});
+    }
+
+    if (typeof event.body !== 'string' || event.isBase64Encoded) {
+      return json(400, {error: 'Ожидается JSON'});
+    }
+    if (Buffer.byteLength(event.body) > 16000) return json(413, {error: 'Запрос слишком длинный'});
+
+    let request;
+    try {
+      request = JSON.parse(event.body);
+    } catch {
+      return json(400, {error: 'Некорректный JSON'});
+    }
+    const {intention, style = {}, context = ''} = request ?? {};
+    if (typeof intention !== 'string' || !intention.trim() || intention.length > 2000 ||
+        typeof context !== 'string' || context.length > 4000 ||
+        !style || typeof style !== 'object' || Array.isArray(style)) {
+      return json(400, {error: 'Проверьте намерение и контекст'});
+    }
+    const settings = {tone: 50, brevity: 50, humor: 0};
+    for (const key of Object.keys(settings)) {
+      if (Number.isFinite(style[key])) settings[key] = Math.max(0, Math.min(100, style[key]));
+    }
+
+    try {
+      const reply = await generate({
+        history: context.trim() ? [{author: 'context', text: context.trim()}] : [],
+        intention: intention.trim(),
+        style: settings,
+        apiKey: await getApiKey(),
+        model
+      });
+      return json(200, {reply});
+    } catch (error) {
+      console.error('Reply generation failed', {
+        name: error.name, code: error.code,
+        upstreamStatus: error.upstreamStatus, awsStatus: error.$metadata?.httpStatusCode
+      });
+      return json(502, {error: 'Не удалось подготовить ответ'});
+    }
+  };
+}
+
+let secrets;
+export const handler = createHandler({
+  tokenHash: process.env.EXTENSION_TOKEN_HASH,
+  model: process.env.OPENROUTER_REPLY_MODEL || 'openrouter/auto',
+  async getApiKey() {
+    const {SecretsManagerClient, GetSecretValueCommand} = await import('@aws-sdk/client-secrets-manager');
+    secrets ??= new SecretsManagerClient({});
+    const {SecretString} = await secrets.send(new GetSecretValueCommand({
+      SecretId: process.env.OPENROUTER_SECRET_ARN
+    }));
+    if (!SecretString) throw new Error('Empty OpenRouter secret');
+    return SecretString;
+  }
+});

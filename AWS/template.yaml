@@ -1,0 +1,207 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: VK Messages Analyzer infrastructure and optional Lambda worker.
+
+Parameters:
+  NamePrefix:
+    Type: String
+    Default: vk-messages-analyzer
+    AllowedPattern: '[a-z][a-z0-9-]{2,29}'
+  EnableLambda:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+  EnablePublicEndpoint:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+  OpenRouterSecretArn:
+    Type: String
+    Default: ''
+  ExtensionTokenHash:
+    Type: String
+    Default: ''
+  OpenRouterReplyModel:
+    Type: String
+    Default: ''
+  OpenRouterAudioModel:
+    Type: String
+    Default: ''
+  OpenRouterImageModel:
+    Type: String
+    Default: ''
+
+Rules:
+  PublicEndpointRequiresLambda:
+    RuleCondition: !Equals [!Ref EnablePublicEndpoint, 'true']
+    Assertions:
+      - Assert: !Equals [!Ref EnableLambda, 'true']
+        AssertDescription: The public endpoint requires EnableLambda=true.
+
+Conditions:
+  DeployLambda: !Equals [!Ref EnableLambda, 'true']
+  PublicEndpoint: !And [!Condition DeployLambda, !Equals [!Ref EnablePublicEndpoint, 'true']]
+
+Resources:
+  AppTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref NamePrefix
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 5
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+  PayloadBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-generation-data
+            Status: Enabled
+            ExpirationInDays: 90
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  DeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${NamePrefix}-failed'
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  JobQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${NamePrefix}-jobs'
+      MessageRetentionPeriod: 345600
+      VisibilityTimeout: 720
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt DeadLetterQueue.Arn
+        maxReceiveCount: 5
+
+  AppLogs:
+    Type: AWS::Logs::LogGroup
+    Condition: DeployLambda
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${NamePrefix}'
+      RetentionInDays: 14
+
+  AppRole:
+    Type: AWS::IAM::Role
+    Condition: DeployLambda
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRole
+            Principal:
+              Service: lambda.amazonaws.com
+      Policies:
+        - PolicyName: AppResources
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref OpenRouterSecretArn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt AppLogs.Arn
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:BatchGetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:ConditionCheckItem
+                Resource: !GetAtt AppTable.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub '${PayloadBucket.Arn}/*'
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                Resource: !GetAtt JobQueue.Arn
+
+  AppFunction:
+    Type: AWS::Serverless::Function
+    Condition: DeployLambda
+    Properties:
+      FunctionName: !Ref NamePrefix
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Role: !GetAtt AppRole.Arn
+      CodeUri: ../src/server/
+      Timeout: 120
+      MemorySize: 512
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AppTable
+          PAYLOAD_BUCKET: !Ref PayloadBucket
+          JOB_QUEUE_URL: !Ref JobQueue
+          DATA_RETENTION_DAYS: '90'
+          OPENROUTER_REPLY_MODEL: !Ref OpenRouterReplyModel
+          OPENROUTER_AUDIO_MODEL: !Ref OpenRouterAudioModel
+          OPENROUTER_IMAGE_MODEL: !Ref OpenRouterImageModel
+          OPENROUTER_SECRET_ARN: !Ref OpenRouterSecretArn
+          EXTENSION_TOKEN_HASH: !Ref ExtensionTokenHash
+
+  AppUrl:
+    Type: AWS::Lambda::Url
+    Condition: PublicEndpoint
+    Properties:
+      TargetFunctionArn: !GetAtt AppFunction.Arn
+      AuthType: NONE
+
+  PublicUrlPermission:
+    Type: AWS::Lambda::Permission
+    Condition: PublicEndpoint
+    Properties:
+      FunctionName: !Ref AppFunction
+      Action: lambda:InvokeFunctionUrl
+      FunctionUrlAuthType: NONE
+      Principal: '*'
+
+  PublicFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Condition: PublicEndpoint
+    Properties:
+      FunctionName: !Ref AppFunction
+      Action: lambda:InvokeFunction
+      InvokedViaFunctionUrl: true
+      Principal: '*'
+
+Outputs:
+  TableName:
+    Value: !Ref AppTable
+  PayloadBucketName:
+    Value: !Ref PayloadBucket
+  JobQueueUrl:
+    Value: !Ref JobQueue
+  ApiUrl:
+    Condition: PublicEndpoint
+    Value: !GetAtt AppUrl.FunctionUrl
