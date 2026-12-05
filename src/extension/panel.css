@@ -63,3 +63,30 @@
 .vk-ai-settings summary:hover { background: #edf1f7; }
 .vk-ai-settings summary:focus-visible { outline: 2px solid #2866d7; outline-offset: -2px; }
 .vk-ai-settings-body { display: grid; gap: 12px; padding: 12px; }
+
+/* Tokens and compact assistant card from the original Stitch screen. */
+.vk-ai-panel { border-color: #dce1e6; color: #1f2225; padding: 16px; font: 13px/18px Inter, system-ui, sans-serif; box-shadow: 0 2px 8px #0000000a; }
+.vk-ai-panel *, .vk-ai-panel *::before, .vk-ai-panel *::after { box-sizing: border-box; }
+.vk-ai-panel h2 { font-size: 14px; line-height: 18px; font-weight: 600; }
+.vk-ai-header { border-bottom: 1px solid #dce1e6; padding-bottom: 12px; display: grid; gap: 4px; }
+.vk-ai-header h2 span { color: #0058bf; }
+.vk-ai-header p { color: #636c79; font-size: 12px; line-height: 16px; }
+.vk-ai-history { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; border: 1px solid #dce1e6; border-radius: 8px; background: #f5f6f8; }
+.vk-ai-context-heading { display: flex; align-items: center; gap: 4px; color: #636c79; font-size: 12px; }
+.vk-ai-count { background: white; border: 1px solid #dce1e6; border-radius: 9999px; padding: 2px 6px; color: #0058bf; }
+.vk-ai-count, .vk-ai-context-date { font: 500 11px/14px ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.vk-ai-context-date { display: block; margin-top: 2px; }
+.vk-ai-help { position: relative; display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; color: #636c79; cursor: help; }
+.vk-ai-help [role=tooltip] { display: none; position: absolute; bottom: 100%; right: 0; width: 240px; padding: 8px 12px; border-radius: 8px; background: #2d3039; color: #eef0fc; font-size: 12px; z-index: 1; }
+.vk-ai-help:hover [role=tooltip], .vk-ai-help:focus [role=tooltip] { display: block; }
+.vk-ai-panel label { font-weight: 500; gap: 4px; }
+.vk-ai-panel textarea { width: 100%; min-height: 80px; background: #f5f6f8; border-color: #dce1e6; padding: 8px 12px; color: #1f2225; }
+.vk-ai-panel textarea:focus { outline: 1px solid #0058bf; background: white; }
+.vk-ai-panel input { accent-color: #0058bf; }
+.vk-ai-panel button { background: #0058bf; padding: 8px 16px; font-weight: 500; cursor: pointer; }
+.vk-ai-panel button:disabled { cursor: default; }
+.vk-ai-panel button:focus-visible { outline: 2px solid #0058bf; outline-offset: 2px; }
+.vk-ai-settings { border: 0; }
+.vk-ai-settings summary { padding: 4px 12px; background: #f5f6f8; border-radius: 8px; font-weight: 500; }
+.vk-ai-range { font-size: 11px; color: #636c79; }
+.vk-ai-panel [role=status] { font-size: 12px; color: #636c79; text-align: center; }

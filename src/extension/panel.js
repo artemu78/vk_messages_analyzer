@@ -2,11 +2,11 @@
   const panel = document.createElement('section');
   panel.className = 'vk-ai-panel';
   panel.innerHTML = `
-    <h2>Помощник ответа</h2>
-    <p class="vk-ai-history" aria-live="polite"></p>
+    <header class="vk-ai-header"><h2><span aria-hidden="true">✦</span> Помощник ответа</h2><p>Опишите суть ответа, настройте параметры и перенесите текст в поле «Сообщение».</p></header>
+    <div class="vk-ai-history" aria-live="polite"><div><div class="vk-ai-context-heading"><span aria-hidden="true">◷</span> Контекст <span class="vk-ai-count"></span></div><span class="vk-ai-context-date"></span></div><span class="vk-ai-help" tabindex="0" aria-label="Подсказка о контексте">?<span role="tooltip">Листайте ленту сообщений, чтобы подгрузить больше сообщений в контекст</span></span></div>
     <label>Намерение для модели<textarea rows="3" placeholder="Что вы хотите сказать?"></textarea></label>
     <details class="vk-ai-settings">
-      <summary>Настройка ответа</summary>
+      <summary>Настройки ответа</summary>
       <div class="vk-ai-settings-body">
     <label>Тон<input type="range" min="0" max="100" value="50" name="tone"><span class="vk-ai-range"><span>сухой</span><span>дружелюбный</span></span></label>
     <label>Краткость<input type="range" min="0" max="100" value="50" name="brevity"></label>
@@ -33,7 +33,8 @@
   }
 
   let historyCache = {};
-  const historyNotice = panel.querySelector('.vk-ai-history');
+  const historyNotice = panel.querySelector('.vk-ai-context-date');
+  const historyCount = panel.querySelector('.vk-ai-count');
   chrome.storage.local.get('historyCache').then(settings => {
     historyCache = settings.historyCache ?? {};
     render();
@@ -50,8 +51,9 @@
     const messages = Object.values(historyCache[peer] ?? {});
     const earliest = messages.reduce((date, item) => Math.min(date, item.date), Infinity);
     const historyText = Number.isFinite(earliest)
-      ? `История доступна с ${new Date(earliest * 1000).toLocaleDateString('ru-RU')} · Сообщений: ${messages.length}`
+      ? `с ${new Date(earliest * 1000).toLocaleString('ru-RU', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'})}`
       : 'История ещё не загружена';
+    if (historyCount.textContent !== `${messages.length} сообщ.`) historyCount.textContent = `${messages.length} сообщ.`;
     if (historyNotice.textContent !== historyText) historyNotice.textContent = historyText;
     if (liveVk) {
       if (!peer) {
