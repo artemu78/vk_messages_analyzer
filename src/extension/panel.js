@@ -151,10 +151,10 @@
     render();
     if (button.disabled) return;
     const peer = currentPeer();
-    const request = {peer, intention: intention.value.trim(), style: styleSettings()};
-    if (liveVk && !await chrome.storage.local.get('awsConsent').then(settings => settings.awsConsent)) {
-      if (!window.confirm('Намерение будет передано в AWS и OpenRouter для подготовки черновика. Продолжить?')) return;
-      await chrome.storage.local.set({awsConsent: true});
+    const request = buildGenerationRequest(historyCache, peer, intention.value.trim(), styleSettings());
+    if (liveVk && !await chrome.storage.local.get('awsHistoryConsent').then(settings => settings.awsHistoryConsent)) {
+      if (!window.confirm('Намерение и текст загруженных сообщений текущего диалога будут переданы в AWS и OpenRouter для подготовки черновика. Продолжить?')) return;
+      await chrome.storage.local.set({awsHistoryConsent: true});
     }
     if (!liveVk && !consent) {
       consent = window.confirm('В рабочей версии история диалога и вложения передаются в AWS, необходимые данные обрабатываются через OpenRouter, а данные генерации хранятся в AWS 90 дней. Этот стенд использует только обезличенную переписку. Продолжить?');
