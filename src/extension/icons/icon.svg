@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>VK Messenger AI Assistant</title>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="#2866d7"/>
+  <path d="M31 30h56a14 14 0 0 1 14 14v32a14 14 0 0 1-14 14H59L35 106V90h-4a14 14 0 0 1-14-14V44a14 14 0 0 1 14-14Z" fill="#fff"/>
+  <path d="m67 39 6 15 15 6-15 6-6 15-6-15-15-6 15-6Z" fill="#2866d7"/>
+  <path d="m94 22 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#a8d9ff"/>
+</svg>

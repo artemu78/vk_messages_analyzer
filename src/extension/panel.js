@@ -75,6 +75,13 @@
         drafts.set(peer, {...state, phase: 'inserted'});
         composer.innerText = state.reply;
         composer.dispatchEvent(new Event('input', {bubbles: true}));
+        // VK also clears typing artifacts in its keyboard handlers.
+        for (const type of ['keydown', 'keypress', 'keyup']) {
+          composer.dispatchEvent(new KeyboardEvent(type, {
+            key: ' ', code: 'Space', keyCode: 32, charCode: type === 'keypress' ? 32 : 0,
+            which: 32, bubbles: true, cancelable: true, composed: true,
+          }));
+        }
       }
       const message = waiting ? 'Подготовка ответа' :
         state?.phase === 'ready' && !composer ? 'Ожидание поля сообщения VK.' :
