@@ -37,7 +37,7 @@ createServer(async (request, response) => {
       return json(response, 400, {error: 'Укажите намерение'});
     }
     const reply = model
-      ? await generateReply({history, intention, style, apiKey, model})
+      ? (await generateReply({history, intention, style, apiKey, model})).reply
       : 'Отлично, давай в субботу после обеда! Во сколько тебе удобно?';
     return json(response, 200, {reply});
   } catch {

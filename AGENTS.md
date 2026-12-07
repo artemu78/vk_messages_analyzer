@@ -17,7 +17,7 @@ See [the requirements](docs/requirements.md) for the agreed behavior. The curren
 
 ## Project Structure & Module Organization
 
-Keep application code in `src/` and deterministic tests and sanitized fixtures in `tests/`. The AWS SAM template and deploy wrapper live in `AWS/`. The alternative Terraform configuration lives in `infra/`.
+Keep application code in `src/` and deterministic tests and sanitized fixtures in `tests/`. The AWS SAM template lives in `AWS/`; the deploy wrapper is `deploy.sh` at the repository root. The alternative Terraform configuration lives in `infra/`.
 
 ## Build, Test, and Deployment Commands
 
@@ -25,7 +25,7 @@ Run from the repository root:
 
 - `node src/server/demo.mjs` starts the local text demo. Load `src/extension` in Chrome as an unpacked extension.
 - `node --test` runs the automated tests.
-- `bash AWS/deploy.sh` builds and deploys the AWS stack with AWS SAM. SAM manages its deployment artifact bucket. See [the SAM instructions](AWS/README.md) for the current deployment scope and Lambda configuration.
+- `bash deploy.sh` builds and deploys the AWS stack with AWS SAM. SAM manages its deployment artifact bucket. See [the SAM instructions](AWS/README.md) for the current deployment scope and Lambda configuration.
 
 ## Coding Style & Naming Conventions
 

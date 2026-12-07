@@ -24,6 +24,10 @@ Parameters:
   OpenRouterReplyModel:
     Type: String
     Default: ''
+  GenerationLogMode:
+    Type: String
+    Default: metadata
+    AllowedValues: ['off', 'metadata', 'full']
   OpenRouterAudioModel:
     Type: String
     Default: ''
@@ -160,6 +164,7 @@ Resources:
       MemorySize: 512
       Environment:
         Variables:
+          GENERATION_LOG_MODE: !Ref GenerationLogMode
           TABLE_NAME: !Ref AppTable
           PAYLOAD_BUCKET: !Ref PayloadBucket
           JOB_QUEUE_URL: !Ref JobQueue

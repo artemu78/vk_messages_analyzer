@@ -2,23 +2,43 @@
   const panel = document.createElement('section');
   panel.className = 'vk-ai-panel';
   panel.innerHTML = `
-    <header class="vk-ai-header"><h2><span aria-hidden="true">✦</span> Помощник ответа</h2><p>Опишите суть ответа, настройте параметры и перенесите текст в поле «Сообщение».</p></header>
+    <header class="vk-ai-header" role="button" tabindex="0" aria-expanded="true" aria-label="Свернуть помощника" title="Свернуть помощника"><span class="vk-ai-toggle" aria-hidden="true"><span></span></span><h2><span aria-hidden="true">✦</span> Помощник ответа</h2><p>Опишите суть ответа, настройте параметры и перенесите текст в поле «Сообщение».</p></header>
     <div class="vk-ai-history" aria-live="polite"><div><div class="vk-ai-context-heading"><span aria-hidden="true">◷</span> Контекст <span class="vk-ai-count"></span></div><span class="vk-ai-context-date"></span></div><span class="vk-ai-help" tabindex="0" aria-label="Подсказка о контексте">?<span role="tooltip">Листайте ленту сообщений, чтобы подгрузить больше сообщений в контекст</span></span></div>
-    <label>Намерение для модели<textarea rows="3" placeholder="Что вы хотите сказать?"></textarea></label>
+    <label><div class="vk-ai-flex-between">Что хотите ответить?<span class="vk-ai-help" tabindex="0" aria-label="Подсказка о контексте">?<span role="tooltip">Помощник составит ответ с учётом переписки.</span></span></div>
+      <textarea rows="3" placeholder="Напиши вежливую благодарность в ответ"></textarea>
+    </label>
     <details class="vk-ai-settings">
       <summary>Настройки ответа</summary>
       <div class="vk-ai-settings-body">
     <label>Тон<input type="range" min="0" max="100" value="50" name="tone"><span class="vk-ai-range"><span>сухой</span><span>дружелюбный</span></span></label>
-    <label>Краткость<input type="range" min="0" max="100" value="50" name="brevity"></label>
-    <label>Юмор<input type="range" min="0" max="100" value="0" name="humor"></label>
+    <label>Краткость<input type="range" min="0" max="100" value="50" name="brevity"><span class="vk-ai-range"><span>подробнее</span><span>короче</span></span></label>
+    <label>Юмор<input type="range" min="0" max="100" value="0" name="humor"><span class="vk-ai-range"><span></span><span>смешнее</span></span></label>
       </div>
     </details>
     <button type="button">Сгенерировать ответ</button>
     <p role="status" aria-live="polite"></p>
   `;
 
+  const platform = navigator.userAgentData?.platform || navigator.platform || '';
+  panel.classList.toggle('vk-ai-panel--mac', /mac/i.test(platform));
+  const toggle = panel.querySelector('.vk-ai-header');
+  toggle.addEventListener('click', () => {
+    const collapsed = panel.classList.toggle('vk-ai-panel--collapsed');
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    const label = collapsed ? 'Развернуть помощника' : 'Свернуть помощника';
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+  });
+
+  toggle.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      toggle.click();
+    }
+  });
+
   const intention = panel.querySelector('textarea');
-  const button = panel.querySelector('button');
+  const button = panel.querySelector('button:not(.vk-ai-toggle)');
   const status = panel.querySelector('[role=status]');
   const sliders = [...panel.querySelectorAll('input')];
   const liveVk = location.hostname === 'vk.ru';

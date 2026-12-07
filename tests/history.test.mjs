@@ -26,8 +26,10 @@ test('generation sends intention, style and structured history to OpenRouter', a
       const payload = JSON.parse(options.body);
       assert.equal(payload.model, 'fixture-model');
       assert.deepEqual(JSON.parse(payload.messages[1].content), {history, intention, style});
-      return Response.json({choices: [{message: {content: ' Во сколько? '}}]});
+      return Response.json({model: 'provider/actual', id: 'gen-fixture', usage: {total_tokens: 12}, choices: [{message: {content: ' Во сколько? '}}]});
     }
   });
-  assert.equal(reply, 'Во сколько?');
+  assert.equal(reply.reply, 'Во сколько?');
+  assert.equal(reply.actualModel, 'provider/actual');
+  assert.deepEqual(reply.usage, {total_tokens: 12});
 });

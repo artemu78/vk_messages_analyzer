@@ -1,4 +1,5 @@
 import {createHash, timingSafeEqual} from 'node:crypto';
+import {createGenerationLogger} from './generation-log.mjs';
 import {generateReply} from './history.mjs';
 
 function json(statusCode, body) {
@@ -9,7 +10,7 @@ function json(statusCode, body) {
   };
 }
 
-export function createHandler({getApiKey, tokenHash, model, generate = generateReply}) {
+export function createHandler({getApiKey, tokenHash, model, generate = generateReply, logGeneration = async () => {}}) {
   const expected = Buffer.from(tokenHash ?? '', 'hex');
   return async event => {
     if (event.rawPath !== '/api/generate' || event.requestContext?.http?.method !== 'POST') {
@@ -43,16 +44,29 @@ export function createHandler({getApiKey, tokenHash, model, generate = generateR
       if (Number.isFinite(style[key])) settings[key] = Math.max(0, Math.min(100, style[key]));
     }
 
+    const history = context.trim() ? [{author: 'context', text: context.trim()}] : [];
+    const started = Date.now();
+    const log = async result => {
+      try {
+        await logGeneration({peer: request.peer, history, intention: intention.trim(),
+          style: settings, requestedModel: model, durationMs: Date.now() - started, ...result});
+      } catch {
+        console.error('Generation log write failed');
+      }
+    };
     try {
-      const reply = await generate({
-        history: context.trim() ? [{author: 'context', text: context.trim()}] : [],
+      const result = await generate({
+        history,
         intention: intention.trim(),
         style: settings,
         apiKey: await getApiKey(),
         model
       });
-      return json(200, {reply});
+      const generation = typeof result === 'string' ? {reply: result} : result;
+      await log({...generation, status: 'success'});
+      return json(200, {reply: generation.reply});
     } catch (error) {
+      await log({status: 'error', upstreamStatus: error.upstreamStatus});
       console.error('Reply generation failed', {
         name: error.name, code: error.code,
         upstreamStatus: error.upstreamStatus, awsStatus: error.$metadata?.httpStatusCode
@@ -65,6 +79,7 @@ export function createHandler({getApiKey, tokenHash, model, generate = generateR
 let secrets;
 export const handler = createHandler({
   tokenHash: process.env.EXTENSION_TOKEN_HASH,
+  logGeneration: createGenerationLogger(),
   model: process.env.OPENROUTER_REPLY_MODEL || 'openrouter/auto',
   async getApiKey() {
     const {SecretsManagerClient, GetSecretValueCommand} = await import('@aws-sdk/client-secrets-manager');

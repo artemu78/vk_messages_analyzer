@@ -4,7 +4,7 @@ From the repository root, using your existing AWS CLI session and an exported
 `OPENROUTER_API_KEY`, run:
 
 ```sh
-bash AWS/deploy.sh
+bash deploy.sh
 ```
 
 The wrapper uses `AWS_REGION` or `AWS_DEFAULT_REGION`, falling back to
@@ -15,7 +15,7 @@ The script stores the key in Secrets Manager at `<stack-name>/openrouter`.
 Subsequent deploys use the stored value when the environment variable is unset
 and update it when the variable is set. Lambda reads the current value at
 runtime. For text replies the default is `openrouter/auto`. Override it with
-`bash AWS/deploy.sh OpenRouterReplyModel=PROVIDER/MODEL`.
+`bash deploy.sh OpenRouterReplyModel=PROVIDER/MODEL`.
 
 The Function URL requires a separate private bearer token. Deployment generates
 the token under `AWS/.aws-sam/` and writes the endpoint and token to the ignored
@@ -29,3 +29,44 @@ manually, and generate a draft. Copy the draft into VK's message field and
 review it before sending. This deployment supports personal text drafting.
 Automatic VK history retrieval, insertion into the native composer, attachment
 processing, per-account quotas, and background jobs are pending.
+
+## Generation logging
+
+Lambda records one generation event per validated, authorized request in the
+existing DynamoDB table. Deploy with one of:
+
+```sh
+bash deploy.sh GenerationLogMode=metadata
+bash deploy.sh GenerationLogMode=full
+bash deploy.sh GenerationLogMode=off
+```
+
+The template default is `metadata`, while the deployment wrapper defaults to `off`: requested model, actual model reported by OpenRouter
+(null when absent), generation ID, token counts/cost when available, duration,
+status, and upstream HTTP error status. `full` additionally stores the intention,
+style, supplied conversation context, and reply. It saves only the context sent
+for that request, not the complete VK conversation. Rejected requests are not logged.
+
+To stop new logging without deployment, open the Lambda function in AWS Console,
+Configuration → Environment variables, and set `GENERATION_LOG_MODE` to `off`.
+Use `metadata` or `full` to resume. Unknown mode values also disable logging.
+An in-flight request may still finish writing. This setting does not delete old
+records; a subsequent SAM deployment can reset it to the template/configured value.
+
+In DynamoDB Explore items, scan the table for `recordType = generation`. Each item
+has a timestamped `pk` and a JSON `data` attribute containing the event. Export and
+parse `data` for analysis; there is no conversation-query index yet. `conversationId`
+is a keyed hash of the supplied peer identifier, using the extension token hash;
+rotating that token changes the grouping. Raw peer IDs and credentials are omitted.
+
+Records use the table's existing `expires_at` TTL with `DATA_RETENTION_DAYS` (90 by
+default). TTL cleanup is asynchronous. Switching logging off leaves existing records
+subject to that expiry. Oversized records are skipped; write errors emit a generic
+CloudWatch message without conversation content and do not fail generation. Database
+writes have a two-second timeout and no retries. The local demo does not persist logs.
+
+Interactive deployment prompts for logging (`off`, `metadata`, or `full`, default
+`off`) and `OpenRouterReplyModel` (default `openrouter/auto`) before building.
+Press Enter to accept each default. Explicit command-line parameters skip their
+respective prompts. Without an interactive terminal, the wrapper uses these defaults
+for omitted parameters. Answers are not saved between runs.

@@ -32,5 +32,11 @@ export async function generateReply({history, intention, style, apiKey, model, f
   const body = await response.json();
   const reply = body.choices?.[0]?.message?.content;
   if (typeof reply !== 'string' || !reply.trim()) throw new Error('Пустой ответ модели');
-  return reply.trim();
+  return {
+    reply: reply.trim(),
+    actualModel: typeof body.model === 'string' ? body.model : null,
+    generationId: typeof body.id === 'string' ? body.id : null,
+    usage: Object.fromEntries(['prompt_tokens', 'completion_tokens', 'total_tokens', 'cost']
+      .filter(key => Number.isFinite(body.usage?.[key])).map(key => [key, body.usage[key]]))
+  };
 }
