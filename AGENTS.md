@@ -37,6 +37,8 @@ Every change under `src/extension/` must include a bump to the `version` field i
 
 Use the Node.js test runner for changed behavior and regression cases. Keep tests deterministic and independent of real user accounts or private data; use fixtures with sanitized sample messages. Record the command used to run the full suite in the pull request.
 
+Before tests, run `npx prettier --write <paths>` on only the task-changed `.js`, `.mjs`, and `.cjs` files.
+
 ## Commit & Pull Request Guidelines
 
 No Git history is available in this directory, so repository-specific commit conventions cannot be inferred. Use concise imperative commit subjects, such as `Add message export parser`. Pull requests should explain the change, note how it was verified, link related issues when applicable, and include screenshots or sample output for user-visible changes.
