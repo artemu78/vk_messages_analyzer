@@ -48,7 +48,7 @@ export function createHandler({getApiKey, tokenHash, model, generate = generateR
     const started = Date.now();
     const log = async result => {
       try {
-        await logGeneration({peer: request.peer, history, intention: intention.trim(),
+        await logGeneration({ownerVkId: request.ownerVkId, peer: request.peer, history, intention: intention.trim(),
           style: settings, requestedModel: model, durationMs: Date.now() - started, ...result});
       } catch {
         console.error('Generation log write failed');

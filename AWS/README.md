@@ -70,3 +70,13 @@ Interactive deployment prompts for logging (`off`, `metadata`, or `full`, defaul
 Press Enter to accept each default. Explicit command-line parameters skip their
 respective prompts. Without an interactive terminal, the wrapper uses these defaults
 for omitted parameters. Answers are not saved between runs.
+
+Extension 0.1.15 adds owner grouping for new requests. The extension derives
+`ownerVkId` only from a single consistent positive `from_id` on outgoing
+(`out = 1`) messages in the active conversation. Without that evidence the owner
+is unavailable. This is client-reported identity, not authenticated VK identity.
+Logs include a keyed `ownerId` for grouping across conversations; full mode also
+includes `ownerVkId`. Conversation hashes now include the owner when available,
+so the same peer used by different owners has separate conversation groups.
+Old extensions and historical logs remain unassigned. Install/publish the new
+extension to populate these fields. Token rotation changes the keyed hashes.

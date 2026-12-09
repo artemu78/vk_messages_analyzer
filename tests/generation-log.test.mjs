@@ -49,3 +49,22 @@ test('handler logs success and failures without allowing logging failure to chan
     if (!fails) assert.deepEqual(JSON.parse(response.body), {reply: 'Hello'});
   }
 });
+
+test('owner grouping spans peers while conversation grouping separates owners', async () => {
+  async function record(ownerVkId, peer, mode = 'full') {
+    let saved;
+    await createGenerationLogger({env: {GENERATION_LOG_MODE: mode, EXTENSION_TOKEN_HASH: 'fixture'},
+      put: async item => { saved = JSON.parse(item.Item.data.S); }})({...generation, ownerVkId, peer});
+    return saved;
+  }
+  const a = await record('7', '123');
+  const b = await record('7', '456');
+  const c = await record('8', '123');
+  assert.equal(a.ownerId, b.ownerId);
+  assert.notEqual(a.ownerId, c.ownerId);
+  assert.notEqual(a.conversationId, c.conversationId);
+  assert.equal(a.ownerVkId, '7');
+  assert.equal((await record('7', '123', 'metadata')).ownerVkId, undefined);
+  assert.equal((await record('invalid', '123')).ownerId, undefined);
+  assert.equal((await record(undefined, '123')).ownerIdentitySource, 'unavailable');
+});

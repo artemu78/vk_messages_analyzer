@@ -26,8 +26,16 @@ export function createGenerationLogger({env = process.env, put = putItem,
       status: generation.status,
       ...(Number.isInteger(generation.upstreamStatus) ? {upstreamStatus: generation.upstreamStatus} : {})
     };
+    const ownerVkId = typeof generation.ownerVkId === 'string' &&
+      /^[1-9][0-9]{0,15}$/.test(generation.ownerVkId) ? generation.ownerVkId : null;
+    record.ownerIdentitySource = ownerVkId ? 'client-outgoing-message' : 'unavailable';
+    if (ownerVkId && env.EXTENSION_TOKEN_HASH) {
+      record.ownerId = createHmac('sha256', env.EXTENSION_TOKEN_HASH)
+        .update(`owner:${ownerVkId}`).digest('hex');
+      if (mode === 'full') record.ownerVkId = ownerVkId;
+    }
     if (typeof generation.peer === 'string' && generation.peer.length <= 100 && env.EXTENSION_TOKEN_HASH) {
-      record.conversationId = createHmac('sha256', env.EXTENSION_TOKEN_HASH).update(generation.peer).digest('hex');
+      record.conversationId = createHmac('sha256', env.EXTENSION_TOKEN_HASH).update(ownerVkId ? `owner:${ownerVkId}:peer:${generation.peer}` : generation.peer).digest('hex');
     }
     if (mode === 'full') {
       Object.assign(record, {intention: generation.intention, style: generation.style,

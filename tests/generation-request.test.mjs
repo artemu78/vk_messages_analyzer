@@ -35,3 +35,12 @@ test('context stays within Lambda limits and keeps newest messages', () => {
   assert.equal(JSON.parse(request.context).at(-1).date, 99);
   assert.equal(buildGenerationRequest({}, '2', 'Reply', {}).context, '');
 });
+
+test('owner comes only from unambiguous outgoing messages in the active conversation', () => {
+  const outgoing = {peer_id: 2, from_id: 7, out: 1, text: 'Sample'};
+  const build = items => buildGenerationRequest({2: items}, '2', 'Reply', {});
+  assert.equal(build({1: outgoing}).ownerVkId, '7');
+  assert.equal(build({1: {...outgoing, out: 0}}).ownerVkId, undefined);
+  assert.equal(build({1: {...outgoing, peer_id: 3}}).ownerVkId, undefined);
+  assert.equal(build({1: outgoing, 2: {...outgoing, from_id: 8}}).ownerVkId, undefined);
+});

@@ -2,7 +2,7 @@
   const panel = document.createElement('section');
   panel.className = 'vk-ai-panel';
   panel.innerHTML = `
-    <header class="vk-ai-header" role="button" tabindex="0" aria-expanded="true" aria-label="Свернуть помощника" title="Свернуть помощника"><span class="vk-ai-toggle" aria-hidden="true"><span></span></span><h2><span aria-hidden="true">✦</span> Помощник ответа</h2><p>Опишите суть ответа, настройте параметры и перенесите текст в поле «Сообщение».</p></header>
+    <header class="vk-ai-header"><button class="vk-ai-toggle" type="button" aria-expanded="true" aria-label="Свернуть помощника" title="Свернуть помощника"><span aria-hidden="true"></span></button><h2><span aria-hidden="true">✦</span> Помощник ответа</h2><p>Опишите ответ, настройте стиль и перенесите текст в поле «Сообщение». <a class="vk-ai-author-link" href="https://reva-studio.online/" target="_blank" rel="noopener noreferrer">Сайт автора ↗</a></p></header>
     <div class="vk-ai-history" aria-live="polite"><div><div class="vk-ai-context-heading"><span aria-hidden="true">◷</span> Контекст <span class="vk-ai-count"></span></div><span class="vk-ai-context-date"></span></div><span class="vk-ai-help" tabindex="0" aria-label="Подсказка о контексте">?<span role="tooltip">Листайте ленту сообщений, чтобы подгрузить больше сообщений в контекст</span></span></div>
     <label><div class="vk-ai-flex-between">Что хотите ответить?<span class="vk-ai-help" tabindex="0" aria-label="Подсказка о контексте">?<span role="tooltip">Помощник составит ответ с учётом переписки.</span></span></div>
       <textarea rows="3" placeholder="Напиши вежливую благодарность в ответ"></textarea>
@@ -21,20 +21,18 @@
 
   const platform = navigator.userAgentData?.platform || navigator.platform || '';
   panel.classList.toggle('vk-ai-panel--mac', /mac/i.test(platform));
-  const toggle = panel.querySelector('.vk-ai-header');
-  toggle.addEventListener('click', () => {
+  const toggle = panel.querySelector('.vk-ai-toggle');
+  function collapsePanel() {
     const collapsed = panel.classList.toggle('vk-ai-panel--collapsed');
     toggle.setAttribute('aria-expanded', String(!collapsed));
     const label = collapsed ? 'Развернуть помощника' : 'Свернуть помощника';
     toggle.setAttribute('aria-label', label);
     toggle.title = label;
-  });
-
-  toggle.addEventListener('keydown', event => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      toggle.click();
-    }
+  }
+  toggle.addEventListener('click', collapsePanel);
+  panel.querySelector('.vk-ai-header').addEventListener('click', event => {
+    if (event.target.closest('a, button')) return;
+    collapsePanel();
   });
 
   const intention = panel.querySelector('textarea');

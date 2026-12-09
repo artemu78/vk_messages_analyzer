@@ -39,9 +39,9 @@ esac
 
 if [[ -z "$reply_model" ]]; then
   if [[ -t 0 ]]; then
-    read -r -p 'OpenRouterReplyModel [openrouter/auto]: ' reply_model || reply_model=
+    read -r -p 'OpenRouterReplyModel [openai/gpt-6.2-sol]: ' reply_model || reply_model=
   fi
-  reply_model=${reply_model:-openrouter/auto}
+  reply_model=${reply_model:-openai/gpt-6.2-sol}
 fi
 # Prepend defaults; explicit arguments remain last and take precedence.
 set -- "GenerationLogMode=$log_mode" "OpenRouterReplyModel=$reply_model" "$@"
