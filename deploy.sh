@@ -48,6 +48,24 @@ set -- "GenerationLogMode=$log_mode" "OpenRouterReplyModel=$reply_model" "$@"
 
 script_dir=$(cd "$(dirname "$0")" && pwd)
 aws_dir="$script_dir/AWS"
+manifest_file="$script_dir/src/extension/manifest.json"
+if ! backend_version=$(node -e '
+  const fs = require("node:fs");
+  const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  const version = manifest.version;
+  const parts = typeof version === "string" ? version.split(".") : [];
+  const valid = /^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){0,3}$/.test(version ?? "") &&
+    parts.length > 0 && parts.every(part => Number(part) <= 65535) &&
+    !parts.every(part => Number(part) === 0);
+  if (!valid) {
+    process.stderr.write("Invalid Chrome extension version in src/extension/manifest.json.\n");
+    process.exit(1);
+  }
+  process.stdout.write(version);
+' "$manifest_file"); then
+  printf 'Cannot deploy without a valid backend version from src/extension/manifest.json.\n' >&2
+  exit 2
+fi
 region=${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}
 stack_name=${SAM_STACK_NAME:-vk-messages-analyzer-sam}
 secret_name="$stack_name/openrouter"
@@ -76,7 +94,8 @@ if [[ ! -s "$token_file" ]]; then
   (umask 077; node -e 'console.log(require("node:crypto").randomBytes(32).toString("hex"))' >"$token_file")
 fi
 token_hash=$(node -e 'const token = require("node:fs").readFileSync(process.argv[1], "utf8").trim(); console.log(require("node:crypto").createHash("sha256").update(token).digest("hex"))' "$token_file")
-deploy_parameters=(EnableLambda=true EnablePublicEndpoint=true "OpenRouterSecretArn=$secret_arn" "ExtensionTokenHash=$token_hash")
+deploy_parameters=(EnableLambda=true EnablePublicEndpoint=true "BackendVersion=$backend_version" \
+  "OpenRouterSecretArn=$secret_arn" "ExtensionTokenHash=$token_hash")
 
 sam deploy --template-file "$aws_dir/.aws-sam/build/template.yaml" \
   --stack-name "$stack_name" --region "$region" --capabilities CAPABILITY_IAM \

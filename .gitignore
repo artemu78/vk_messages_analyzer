@@ -12,6 +12,7 @@ vk_messages_screenshot.png
 *.tfvars.json
 crash.log
 crash.*.log
+*.zip
 
 .aws-sam/
 infra

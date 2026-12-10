@@ -287,6 +287,57 @@
   color: #636c79;
   text-align: center;
 }
+
+.vk-ai-about {
+  color: #636c79;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.vk-ai-about summary {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 50%;
+}
+
+.vk-ai-about summary::-webkit-details-marker {
+  display: none;
+}
+
+.vk-ai-about summary:focus-visible {
+  outline: 2px solid #0058bf;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.vk-ai-panel .vk-ai-about-status {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  width: auto;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #dce1e6;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 16px #0002;
+  text-align: left;
+  white-space: pre-line;
+  z-index: 2;
+}
+
+.vk-ai-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 /* Native-inspired window controls; Windows is the fallback. */
 .vk-ai-header { position: relative; padding-right: 36px; }
 .vk-ai-panel .vk-ai-toggle {
@@ -342,7 +393,8 @@
     linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
 }
 .vk-ai-panel--collapsed > :not(.vk-ai-header),
-.vk-ai-panel--collapsed .vk-ai-header p { display: none; }
+.vk-ai-panel--collapsed .vk-ai-header > p { display: none; }
+.vk-ai-panel--collapsed .vk-ai-about { display: none; }
 .vk-ai-panel--collapsed .vk-ai-header { border-bottom: 0; padding-bottom: 0; min-height: 24px; }
 
 .vk-ai-panel--mac .vk-ai-header {

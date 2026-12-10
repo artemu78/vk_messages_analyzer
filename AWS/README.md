@@ -22,6 +22,17 @@ the token under `AWS/.aws-sam/` and writes the endpoint and token to the ignored
 `src/extension/aws-config.local.json`. Keep that file private and exclude it from
 any distribution. Set `EnablePublicEndpoint=false` to disable the URL.
 
+## Release versions
+
+`deploy.sh` reads the top-level `version` from `src/extension/manifest.json`,
+validates it, and snapshots it into Lambda's `BACKEND_VERSION` setting. Bump
+that manifest version for each extension or backend release, including
+backend-only changes. Redeploying an unchanged release keeps the same version.
+The authenticated `GET /api/version` route returns only that value. The version
+installed in a user's browser and the version deployed to Lambda can differ
+until the extension is updated or reloaded; the extension's About disclosure
+shows both values. The root `package.json` does not carry a second version.
+
 Load or reload the unpacked `src/extension` directory at
 `chrome://extensions`, then refresh a conversation at
 `https://vk.ru/im/convo/<id>`. Enter an intention, add any relevant context
@@ -52,6 +63,19 @@ Configuration → Environment variables, and set `GENERATION_LOG_MODE` to `off`.
 Use `metadata` or `full` to resume. Unknown mode values also disable logging.
 An in-flight request may still finish writing. This setting does not delete old
 records; a subsequent SAM deployment can reset it to the template/configured value.
+
+To download a readable HTML snapshot, run from the repository root:
+
+```bash
+./scripts/export-chats.mjs
+```
+
+The script uses your existing AWS CLI credentials and prints the path to
+`results/<local-date-and-time>/chats.html`. Each run creates a private folder
+under the gitignored `results/` directory. Open the file in a browser and
+expand a request to read its captured messages and generated draft. Set
+`VK_LOG_TABLE` for a custom table name. The region comes from `AWS_REGION`
+or `AWS_DEFAULT_REGION`, with `us-east-1` as the fallback.
 
 In DynamoDB Explore items, scan the table for `recordType = generation`. Each item
 has a timestamped `pk` and a JSON `data` attribute containing the event. Export and

@@ -33,6 +33,10 @@ Follow the conventions of the language and tooling introduced by the project. Us
 
 Every change under `src/extension/` must include a bump to the `version` field in `src/extension/manifest.json`.
 
+Every backend release must also bump that manifest version; redeploying an unchanged backend release keeps the same value. The backend reads its version from `BACKEND_VERSION`, which deployment snapshots from the manifest, while installed and deployed versions may differ.
+
+Use a patch version bump for fixes and a minor version bump for new features.
+
 ## Testing Guidelines
 
 Use the Node.js test runner for changed behavior and regression cases. Keep tests deterministic and independent of real user accounts or private data; use fixtures with sanitized sample messages. Record the command used to run the full suite in the pull request.

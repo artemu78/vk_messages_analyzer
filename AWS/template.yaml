@@ -21,6 +21,10 @@ Parameters:
   ExtensionTokenHash:
     Type: String
     Default: ''
+  BackendVersion:
+    Type: String
+    Description: Chrome extension version deployed with this backend release.
+    AllowedPattern: '^[0-9]+(\.[0-9]+){0,3}$'
   OpenRouterReplyModel:
     Type: String
     Default: ''
@@ -174,6 +178,7 @@ Resources:
           OPENROUTER_IMAGE_MODEL: !Ref OpenRouterImageModel
           OPENROUTER_SECRET_ARN: !Ref OpenRouterSecretArn
           EXTENSION_TOKEN_HASH: !Ref ExtensionTokenHash
+          BACKEND_VERSION: !Ref BackendVersion
 
   AppUrl:
     Type: AWS::Lambda::Url
